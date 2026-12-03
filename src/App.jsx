@@ -49,6 +49,7 @@ import InterviewerHome from "./pages/InterviewerHome";
 import InterviewFeedbackPage from "./pages/InterviewFeedbackPage";
 import ViewFeedback from "./pages/ViewFeedback";
 import ResetPassword from "./pages/ResetPassword";
+import InterviewInvitationConfirmPage from "./pages/public/InterviewInvitationConfirmPage";
 
 const PlatformConfigLayout = lazy(
   () => import("./components/platform-config/PlatformConfigLayout")
@@ -823,6 +824,11 @@ function App() {
   path="/reset-password/:token"
   element={<ResetPassword />}
 />
+
+      <Route
+        path="/interview-invitation/:token"
+        element={<InterviewInvitationConfirmPage />}
+      />
 
 <Route
 

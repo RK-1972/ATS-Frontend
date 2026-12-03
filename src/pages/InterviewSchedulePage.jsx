@@ -110,6 +110,28 @@ function formatTimeForInput(value) {
   return str.length >= 5 ? str.slice(0, 5) : str;
 }
 
+function formatCandidateResponseLabel(value) {
+  const status = String(value || "").trim();
+
+  if (!status || status === "—") {
+    return "—";
+  }
+
+  if (status === "AWAITING_CANDIDATE_RESPONSE") {
+    return "Awaiting response";
+  }
+
+  if (status === "CANDIDATE_ACCEPTED") {
+    return "Accepted";
+  }
+
+  if (status === "RESCHEDULE_REQUESTED") {
+    return "Reschedule requested";
+  }
+
+  return status.replaceAll("_", " ");
+}
+
 function isRowEligibleForScheduleActions(row) {
   return (
     row?.interview_status === "Scheduled"
@@ -873,6 +895,19 @@ function InterviewSchedulePage() {
       sortable: false,
       renderCell: (params) => (
         <StatusChip status={params.value || "Scheduled"} variant="soft" size="small" />
+      )
+    },
+    {
+      field: "candidate_response_status",
+      headerName: "Candidate RSVP",
+      minWidth: 150,
+      flex: 0.9,
+      sortable: false,
+      valueGetter: (value) => value || "—",
+      renderCell: (params) => (
+        <Typography variant="body2" color="text.secondary">
+          {formatCandidateResponseLabel(params.value)}
+        </Typography>
       )
     },
     {
