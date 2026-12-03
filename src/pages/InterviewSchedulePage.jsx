@@ -64,8 +64,27 @@ const denseFieldSx = {
   }
 };
 
-const CALENDAR_SYNC_DISCLOSURE =
-  "The interview record was updated in OPTALYNX. Any existing Microsoft Teams or calendar invitation was not changed automatically.";
+function buildCalendarSyncSnack({ baseMessage, calendarSync }) {
+  if (!calendarSync) {
+    return {
+      severity: "success",
+      message: baseMessage
+    };
+  }
+
+  const suffix = String(calendarSync.userMessage || "").trim();
+  const message = suffix ? `${baseMessage} ${suffix}` : baseMessage;
+
+  if (calendarSync.ok) {
+    return { severity: "success", message };
+  }
+
+  if (calendarSync.skipped) {
+    return { severity: "warning", message };
+  }
+
+  return { severity: "warning", message };
+}
 
 const CANCELLATION_REASONS = [
   "Candidate unavailable",
@@ -597,16 +616,21 @@ function InterviewSchedulePage() {
     setScheduleActionLoading(true);
 
     try {
-      await interviewClient.rescheduleInterview(lookupId, {
+      const result = await interviewClient.rescheduleInterview(lookupId, {
         interview_date: rescheduleForm.interview_date,
         interview_time: rescheduleForm.interview_time,
         remarks: rescheduleForm.remarks
       });
 
+      const snack = buildCalendarSyncSnack({
+        baseMessage: result?.toastMessage || "Interview rescheduled successfully.",
+        calendarSync: result?.calendarSync
+      });
+
       setFeedbackSnack({
         open: true,
-        severity: "success",
-        message: `Interview rescheduled successfully. ${CALENDAR_SYNC_DISCLOSURE}`
+        severity: snack.severity,
+        message: snack.message
       });
       setRescheduleDialogOpen(false);
       setActiveScheduleRow(null);
@@ -642,15 +666,20 @@ function InterviewSchedulePage() {
     setScheduleActionLoading(true);
 
     try {
-      await interviewClient.cancelInterview(lookupId, {
+      const result = await interviewClient.cancelInterview(lookupId, {
         cancellation_reason: cancelForm.cancellation_reason,
         notes: cancelForm.notes
       });
 
+      const snack = buildCalendarSyncSnack({
+        baseMessage: result?.toastMessage || "Interview cancelled successfully.",
+        calendarSync: result?.calendarSync
+      });
+
       setFeedbackSnack({
         open: true,
-        severity: "success",
-        message: `Interview cancelled successfully. ${CALENDAR_SYNC_DISCLOSURE}`
+        severity: snack.severity,
+        message: snack.message
       });
       setCancelDialogOpen(false);
       setActiveScheduleRow(null);
