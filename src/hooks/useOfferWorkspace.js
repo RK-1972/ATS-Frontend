@@ -40,6 +40,13 @@ function useOfferWorkspace() {
     loggedInUser = {};
   }
 
+  let workspace = {};
+  try {
+    workspace = JSON.parse(localStorage.getItem("workspace") || "{}") || {};
+  } catch {
+    workspace = {};
+  }
+
   const setSelectedOfferId = useCallback((id) => {
     setOfferUi((prev) => ({ ...prev, selectedOfferId: id }));
   }, [setOfferUi]);
@@ -51,8 +58,11 @@ function useOfferWorkspace() {
   const queue = useMemo(() => buildPendingApprovalQueue(offers), [offers]);
   const approvedOffers = useMemo(() => buildApprovedOffersList(offers), [offers]);
   const myOfferRequests = useMemo(
-    () => buildMyOfferRequestsList(offers, loggedInUser),
-    [offers, loggedInUser]
+    () =>
+      buildMyOfferRequestsList(offers, loggedInUser, {
+        includeReleaseOfferAcceptances: Boolean(workspace.showReleaseOfferWorkspace)
+      }),
+    [offers, loggedInUser, workspace.showReleaseOfferWorkspace]
   );
   const rejectedOffers = useMemo(() => buildRejectedOffersList(offers), [offers]);
   const withdrawnOffers = useMemo(() => buildWithdrawnOffersList(offers), [offers]);

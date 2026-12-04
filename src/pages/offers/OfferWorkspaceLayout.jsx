@@ -11,10 +11,10 @@ import OfferWorkspaceSidebar from "@/components/offers/OfferWorkspaceSidebar";
 import useOfferWorkspace from "@/hooks/useOfferWorkspace";
 
 function resolveEnterpriseNavRail(user) {
-  let workspace = {};
+  let workspace;
   try {
     workspace = JSON.parse(localStorage.getItem("workspace") || "{}") || {};
-  } catch (_error) {
+  } catch {
     workspace = {};
   }
 
@@ -38,14 +38,16 @@ function OfferWorkspaceLayout() {
   const offerWorkspaceState = useOfferWorkspace();
   const refreshOffers = offerWorkspaceState.refreshOffers;
 
-  let workspace = {};
+  let workspace;
   try {
     workspace = JSON.parse(localStorage.getItem("workspace") || "{}") || {};
-  } catch (_error) {
+  } catch {
     workspace = {};
   }
 
-  const canAccess = Boolean(workspace.showOfferWorkspace);
+  const canAccess = Boolean(
+    workspace.showOfferWorkspace || workspace.showReleaseOfferWorkspace
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" });

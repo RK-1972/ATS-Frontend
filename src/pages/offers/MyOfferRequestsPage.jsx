@@ -27,9 +27,19 @@ function MyOfferRequestsPage() {
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState({ open: false, message: "", severity: "success" });
 
+  let workspace = {};
+  try {
+    workspace = JSON.parse(localStorage.getItem("workspace") || "{}") || {};
+  } catch {
+    workspace = {};
+  }
+
   const myOffers = useMemo(
-    () => buildMyOfferRequestsList(offers, loggedInUser || {}),
-    [offers, loggedInUser]
+    () =>
+      buildMyOfferRequestsList(offers, loggedInUser || {}, {
+        includeReleaseOfferAcceptances: Boolean(workspace.showReleaseOfferWorkspace)
+      }),
+    [offers, loggedInUser, workspace.showReleaseOfferWorkspace]
   );
 
   const run = async (action, successMessage) => {

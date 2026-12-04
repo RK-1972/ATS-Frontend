@@ -196,9 +196,15 @@ function enrichOfferWithApprovals(bundle, offer) {
   };
 }
 
-export function buildMyOfferRequestsList(bundle, user) {
+export function buildMyOfferRequestsList(bundle, user, options = {}) {
+  const includeReleaseOfferAcceptances = Boolean(options.includeReleaseOfferAcceptances);
+
   return (bundle?.offers || [])
-    .filter((offer) => isOfferOwnedByUser(offer, user))
+    .filter(
+      (offer) =>
+        isOfferOwnedByUser(offer, user)
+        || (includeReleaseOfferAcceptances && offer.candidateAcceptanceRecordAvailable)
+    )
     .map((offer) => enrichOfferWithApprovals(bundle, offer))
     .sort((a, b) => {
       const aTime = new Date(a.modifiedOn || a.createdOn || 0).getTime();
