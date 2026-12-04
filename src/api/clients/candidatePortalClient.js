@@ -84,6 +84,18 @@ const candidatePortalClient = {
     return candidateAPI
       .get("/candidate-portal/offers")
       .then((response) => response.data);
+  },
+
+  acceptReleasedOffer(offerId, payload) {
+    return candidateAPI
+      .post(`/candidate-portal/offers/${encodeURIComponent(offerId)}/accept`, payload)
+      .then((response) => response.data);
+  },
+
+  declineReleasedOffer(offerId) {
+    return candidateAPI
+      .post(`/candidate-portal/offers/${encodeURIComponent(offerId)}/decline`)
+      .then((response) => response.data);
   }
 };
 

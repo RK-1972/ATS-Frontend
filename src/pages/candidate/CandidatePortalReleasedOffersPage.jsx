@@ -4,10 +4,15 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Grid,
   Stack,
-  Tooltip,
   Typography
 } from "@mui/material";
 import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
@@ -15,12 +20,10 @@ import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 
 import AppHeader from "../../components/layout/AppHeader";
 import OptalynxLoader from "../../components/OptalynxLoader";
+import CandidateOfferSignatureDialog from "../../components/candidate/CandidateOfferSignatureDialog";
 import { EmptyState, EnterpriseSurface } from "@/components/enterprise";
 import candidatePortalClient from "../../api/clients/candidatePortalClient";
 import { formatCurrency } from "../../utils/formatCurrency";
-
-const E4_DEFERRED_TOOLTIP =
-  "Candidate responses will be enabled in a future enhancement.";
 
 function formatPortalCtc(offer) {
   const amount = Number(offer?.offered_ctc);
@@ -56,23 +59,33 @@ function formatPortalOfferDate(value) {
   });
 }
 
-function DeferredResponseButton({ label }) {
-  return (
-    <Tooltip title={E4_DEFERRED_TOOLTIP}>
-      <span>
-        <Button variant="outlined" size="small" disabled sx={{ textTransform: "none" }}>
-          {label}
-        </Button>
-      </span>
-    </Tooltip>
-  );
-}
-
 function CandidatePortalReleasedOffersPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [offers, setOffers] = useState([]);
+  const [selectedOffer, setSelectedOffer] = useState(null);
+  const [acceptDialogOpen, setAcceptDialogOpen] = useState(false);
+  const [acceptSubmitting, setAcceptSubmitting] = useState(false);
+  const [declineDialogOpen, setDeclineDialogOpen] = useState(false);
+  const [declineSubmitting, setDeclineSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+
+  const loadOffers = async () => {
+    setLoading(true);
+    setErrorMessage("");
+
+    try {
+      const response = await candidatePortalClient.listReleasedOffers();
+      const rows = Array.isArray(response?.data) ? response.data : [];
+      setOffers(rows);
+    } catch (error) {
+      setOffers([]);
+      setErrorMessage(error.response?.data?.message || "Failed to load your offers.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -90,9 +103,7 @@ function CandidatePortalReleasedOffersPage() {
       } catch (error) {
         if (active) {
           setOffers([]);
-          setErrorMessage(
-            error.response?.data?.message || "Failed to load your offers."
-          );
+          setErrorMessage(error.response?.data?.message || "Failed to load your offers.");
         }
       } finally {
         if (active) {
@@ -107,6 +118,62 @@ function CandidatePortalReleasedOffersPage() {
       active = false;
     };
   }, []);
+
+  const openAcceptDialog = (offer) => {
+    setSelectedOffer(offer);
+    setAcceptDialogOpen(true);
+    setSuccessMessage("");
+  };
+
+  const handleAcceptSubmit = async (payload) => {
+    if (!selectedOffer?.offer_id) {
+      return;
+    }
+
+    setAcceptSubmitting(true);
+
+    try {
+      const response = await candidatePortalClient.acceptReleasedOffer(
+        selectedOffer.offer_id,
+        payload
+      );
+      setAcceptDialogOpen(false);
+      setSelectedOffer(null);
+      setSuccessMessage(response?.message || "Offer accepted successfully.");
+      await loadOffers();
+    } catch (error) {
+      setAcceptSubmitting(false);
+      throw error;
+    }
+
+    setAcceptSubmitting(false);
+  };
+
+  const openDeclineDialog = (offer) => {
+    setSelectedOffer(offer);
+    setDeclineDialogOpen(true);
+    setSuccessMessage("");
+  };
+
+  const handleDeclineConfirm = async () => {
+    if (!selectedOffer?.offer_id) {
+      return;
+    }
+
+    setDeclineSubmitting(true);
+
+    try {
+      const response = await candidatePortalClient.declineReleasedOffer(selectedOffer.offer_id);
+      setDeclineDialogOpen(false);
+      setSelectedOffer(null);
+      setSuccessMessage(response?.message || "Offer declined.");
+      await loadOffers();
+    } catch (error) {
+      setErrorMessage(error.response?.data?.message || "Failed to decline offer.");
+    } finally {
+      setDeclineSubmitting(false);
+    }
+  };
 
   return (
     <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
@@ -130,9 +197,11 @@ function CandidatePortalReleasedOffersPage() {
           </Stack>
 
           <Typography variant="body2" color="text.secondary">
-            Released offer summaries are shown below. Accept, Decline, and Need clarification
-            responses are not yet available.
+            Review released offer summaries below. You can accept an offer with a signed
+            acknowledgement or decline an offer you do not intend to join.
           </Typography>
+
+          {successMessage ? <Alert severity="success">{successMessage}</Alert> : null}
 
           {loading ? (
             <OptalynxLoader message="Loading offers…" />
@@ -149,9 +218,17 @@ function CandidatePortalReleasedOffersPage() {
                 <Grid key={offer.offer_id} size={{ xs: 12 }}>
                   <EnterpriseSurface>
                     <Stack spacing={1.25}>
-                      <Typography variant="overline" color="text.secondary">
-                        {offer.requisition_code || "Requisition"} · {offer.offer_id}
-                      </Typography>
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
+                        <Typography variant="overline" color="text.secondary">
+                          {offer.requisition_code || "Requisition"} · {offer.offer_id}
+                        </Typography>
+                        {offer.offer_status === "Accepted" ? (
+                          <Chip label="Accepted" size="small" color="success" variant="outlined" />
+                        ) : null}
+                        {offer.offer_status === "Declined" ? (
+                          <Chip label="Declined" size="small" color="error" variant="outlined" />
+                        ) : null}
+                      </Stack>
                       <Typography variant="subtitle1" fontWeight={700}>
                         {offer.position_title || "Offered position"}
                       </Typography>
@@ -161,10 +238,38 @@ function CandidatePortalReleasedOffersPage() {
                       <Typography variant="body2">
                         <strong>Offer date:</strong> {formatPortalOfferDate(offer.offer_date)}
                       </Typography>
+                      {offer.accepted_on ? (
+                        <Typography variant="body2">
+                          <strong>Accepted on:</strong> {formatPortalOfferDate(offer.accepted_on)}
+                        </Typography>
+                      ) : null}
+                      {offer.declined_on ? (
+                        <Typography variant="body2">
+                          <strong>Declined on:</strong> {formatPortalOfferDate(offer.declined_on)}
+                        </Typography>
+                      ) : null}
                       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ pt: 1 }}>
-                        <DeferredResponseButton label="Accept" />
-                        <DeferredResponseButton label="Decline" />
-                        <DeferredResponseButton label="Need clarification" />
+                        {offer.can_accept ? (
+                          <Button
+                            variant="contained"
+                            size="small"
+                            sx={{ textTransform: "none" }}
+                            onClick={() => openAcceptDialog(offer)}
+                          >
+                            Accept
+                          </Button>
+                        ) : null}
+                        {offer.can_decline ? (
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            color="error"
+                            sx={{ textTransform: "none" }}
+                            onClick={() => openDeclineDialog(offer)}
+                          >
+                            Decline
+                          </Button>
+                        ) : null}
                       </Stack>
                     </Stack>
                   </EnterpriseSurface>
@@ -174,6 +279,67 @@ function CandidatePortalReleasedOffersPage() {
           )}
         </Stack>
       </Container>
+
+      <CandidateOfferSignatureDialog
+        open={acceptDialogOpen}
+        offer={selectedOffer}
+        onClose={() => {
+          if (acceptSubmitting) {
+            return;
+          }
+
+          setAcceptDialogOpen(false);
+          setSelectedOffer(null);
+        }}
+        onSubmit={handleAcceptSubmit}
+        submitting={acceptSubmitting}
+      />
+
+      <Dialog
+        open={declineDialogOpen}
+        onClose={() => {
+          if (declineSubmitting) {
+            return;
+          }
+
+          setDeclineDialogOpen(false);
+          setSelectedOffer(null);
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Decline offer</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Are you sure you want to decline this offer? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => {
+              if (declineSubmitting) {
+                return;
+              }
+
+              setDeclineDialogOpen(false);
+              setSelectedOffer(null);
+            }}
+            disabled={declineSubmitting}
+            sx={{ textTransform: "none" }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => void handleDeclineConfirm()}
+            disabled={declineSubmitting}
+            sx={{ textTransform: "none" }}
+          >
+            Confirm Decline
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

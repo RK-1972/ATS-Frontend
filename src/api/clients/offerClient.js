@@ -1,4 +1,5 @@
 import { ENDPOINTS } from "../endpoints";
+import API from "../axios.jsx";
 import { httpGet, httpPost } from "../httpClient";
 
 function emptyOfferBundle() {
@@ -75,6 +76,13 @@ const offerClient = {
       success: true,
       toastMessage: "Offer accepted."
     }));
+  },
+
+  downloadCandidateAcceptanceRecord(offerId) {
+    return API.get(
+      `${ENDPOINTS.offers}/${encodeURIComponent(offerId)}/candidate-acceptance-record?download=1`,
+      { responseType: "blob" }
+    );
   },
 
   rejectOffer(offerId, reason = "") {

@@ -18,6 +18,7 @@ import HandshakeOutlinedIcon from "@mui/icons-material/HandshakeOutlined";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import UndoOutlinedIcon from "@mui/icons-material/UndoOutlined";
 import GroupsOutlinedIcon from "@mui/icons-material/GroupsOutlined";
+import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
 
 import EnterpriseConfirmationDialog from "@/components/enterprise/EnterpriseConfirmationDialog";
 import {
@@ -28,11 +29,17 @@ import {
   resolveOfferStatus
 } from "@/utils/offerApprovalUtils";
 import {
+  canRespondToOfferClarification,
+  canWritePendingApprovalOffer
+} from "@/utils/offerWorkspaceAuth";
+import {
   validateCommercialOfferFields,
   validateOfferCtcAmount,
   validateNonNegativeOfferAmount,
   validateOptionalOfferCtcAmount
 } from "@/utils/offerCommercialUtils";
+
+import offerClient from "@/api/clients/offerClient";
 
 import OfferApprovedSummaryPanel from "./OfferApprovedSummaryPanel";
 import ClarificationTimeline from "@/components/workforce-planning/ClarificationTimeline";
@@ -196,6 +203,10 @@ function OfferWorkspaceDetailPanel({
     && canWritePendingApprovalOffer(offer, user);
   const canNegotiate = ["Approved", "Released"].includes(status);
   const canAccept = status === "Released";
+  const canDownloadCandidateAcceptance = Boolean(
+    offer.candidateAcceptanceRecordAvailable
+    && (status === "Accepted" || offer.candidateAcceptanceStatus === "Accepted")
+  );
   const canWithdraw =
     Boolean(onWithdraw)
     && canWithdrawOfferStatus(status)
@@ -273,6 +284,28 @@ function OfferWorkspaceDetailPanel({
     setNegotiationNotes("");
     setNegotiateFieldError("");
     setNegotiateCounterError("");
+  };
+
+  const handleDownloadCandidateAcceptance = async () => {
+    try {
+      const response = await offerClient.downloadCandidateAcceptanceRecord(offer.offerId);
+      const blobUrl = window.URL.createObjectURL(
+        new Blob([response.data], { type: "application/pdf" })
+      );
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = `offer-acceptance-${offer.offerId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (error) {
+      window.alert(
+        error?.response?.data?.message
+          || error.message
+          || "Failed to download acceptance acknowledgement."
+      );
+    }
   };
 
   const handleRevise = async () => {
@@ -385,7 +418,7 @@ function OfferWorkspaceDetailPanel({
         </Box>
       ) : null}
 
-      {(canRelease || canRevise || canCorrectPending || canAmendApproved || canNegotiate || canAccept || canWithdraw || canAdminRelease) ? (
+      {(canRelease || canRevise || canCorrectPending || canAmendApproved || canNegotiate || canAccept || canDownloadCandidateAcceptance || canWithdraw || canAdminRelease) ? (
         <Box
           sx={{
             display: "flex",
@@ -469,6 +502,17 @@ function OfferWorkspaceDetailPanel({
               onClick={() => onAccept?.(offer.offerId)}
             >
               Mark Accepted
+            </Button>
+          ) : null}
+          {canDownloadCandidateAcceptance ? (
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<DownloadOutlinedIcon />}
+              disabled={busy}
+              onClick={() => void handleDownloadCandidateAcceptance()}
+            >
+              Download acceptance record
             </Button>
           ) : null}
           {canWithdraw ? (
