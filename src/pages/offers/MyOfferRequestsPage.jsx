@@ -1,18 +1,17 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useLocation, useOutletContext } from "react-router-dom";
 
 import { Alert, Snackbar } from "@mui/material";
 import AssignmentOutlinedIcon from "@mui/icons-material/AssignmentOutlined";
 
 import OfferStatusWorkspacePage from "@/components/offers/OfferStatusWorkspacePage";
-import { buildMyOfferRequestsList } from "@/utils/offerApprovalUtils";
 
 function MyOfferRequestsPage() {
   const location = useLocation();
   const loggedInUser = JSON.parse(localStorage.getItem("user") || "null");
   const initialOfferId = location.state?.offerId || null;
   const {
-    offers,
+    myOfferRequests,
     releaseOffer,
     acceptOffer,
     negotiateOffer,
@@ -26,11 +25,6 @@ function MyOfferRequestsPage() {
   } = useOutletContext();
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState({ open: false, message: "", severity: "success" });
-
-  const myOffers = useMemo(
-    () => buildMyOfferRequestsList(offers, loggedInUser || {}),
-    [offers, loggedInUser]
-  );
 
   const run = async (action, successMessage) => {
     setBusy(true);
@@ -64,7 +58,7 @@ function MyOfferRequestsPage() {
       emptyDescription="Raise an offer request to track it here through the full lifecycle."
       emptyIcon={AssignmentOutlinedIcon}
       statusChipLabel={(count) => `${count} request${count === 1 ? "" : "s"}`}
-      offers={myOffers}
+      offers={myOfferRequests}
       busy={busy}
       onRelease={(offerId) => run(() => releaseOffer(offerId))}
       onAccept={(offerId) => run(() => acceptOffer(offerId))}

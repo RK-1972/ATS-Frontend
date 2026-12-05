@@ -197,9 +197,60 @@ function enrichOfferWithApprovals(bundle, offer) {
 }
 
 const RELEASE_OFFER_ASSIGNMENT_CODE = "RELEASE_OFFER";
+const CANDIDATE_PORTAL_ACCEPTANCE_CHANNEL = "candidate portal";
+
+export function normalizeOfferManagementBundle(bundleInput) {
+  if (Array.isArray(bundleInput)) {
+    return {
+      offers: bundleInput,
+      approvals: [],
+      viewer: null
+    };
+  }
+
+  if (bundleInput && typeof bundleInput === "object") {
+    return bundleInput;
+  }
+
+  return { offers: [], approvals: [] };
+}
+
+function isCandidatePortalAcceptanceChannel(offer = {}) {
+  const channel = String(
+    offer.candidateAcceptanceChannel || offer.candidate_acceptance_channel || ""
+  )
+    .trim()
+    .toLowerCase();
+
+  return channel === CANDIDATE_PORTAL_ACCEPTANCE_CHANNEL;
+}
+
+function isReleaseHolderPortalAcceptanceOffer(bundle, offer, user) {
+  if (!offer.candidateAcceptanceRecordAvailable) {
+    return false;
+  }
+
+  if (isOfferOwnedByUser(offer, user)) {
+    return true;
+  }
+
+  if (isAdminRole(user)) {
+    return false;
+  }
+
+  if (bundle?.viewer?.includeReleaseOfferAcceptanceInMyRequests === true) {
+    return true;
+  }
+
+  // Non-owned portal-acknowledgement rows only appear in GET /api/v1/offers for
+  // authorized RELEASE_OFFER holders (backend-scoped bundle).
+  return isCandidatePortalAcceptanceChannel(offer);
+}
 
 export function resolveIncludeReleaseOfferAcceptances(bundle) {
-  if (bundle?.viewer?.includeReleaseOfferAcceptanceInMyRequests === true) {
+  const normalized = normalizeOfferManagementBundle(bundle);
+
+  if (normalized?.viewer?.includeReleaseOfferAcceptanceInMyRequests === true) {
     return true;
   }
 
@@ -223,16 +274,21 @@ export function resolveIncludeReleaseOfferAcceptances(bundle) {
   }
 }
 
-export function buildMyOfferRequestsList(bundle, user, options = {}) {
+export function buildMyOfferRequestsList(bundleInput, user, options = {}) {
+  const bundle = normalizeOfferManagementBundle(bundleInput);
   const includeReleaseOfferAcceptances =
     options.includeReleaseOfferAcceptances
     ?? resolveIncludeReleaseOfferAcceptances(bundle);
 
-  return (bundle?.offers || [])
+  return (bundle.offers || [])
     .filter(
       (offer) =>
         isOfferOwnedByUser(offer, user)
-        || (includeReleaseOfferAcceptances && offer.candidateAcceptanceRecordAvailable)
+        || isReleaseHolderPortalAcceptanceOffer(bundle, offer, user)
+        || (
+          includeReleaseOfferAcceptances
+          && offer.candidateAcceptanceRecordAvailable
+        )
     )
     .map((offer) => enrichOfferWithApprovals(bundle, offer))
     .sort((a, b) => {
