@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useOutletContext } from "react-router-dom";
 
 import {
+  Box,
+  Button,
   Chip,
   Grid,
   Stack,
@@ -15,7 +17,17 @@ import {
 } from "@/components/enterprise";
 import OfferLetterQueueCard from "@/components/offer-letters/OfferLetterQueueCard";
 import OfferLetterWorkspacePanel from "@/components/offer-letters/OfferLetterWorkspacePanel";
-import { resolveOfferLetterQueueSelection } from "@/utils/offerLetterUtils";
+import ConfigSurface from "@/components/platform-config/ConfigSurface";
+import WorkforcePlanningSectionSearch from "@/components/workforce-planning/WorkforcePlanningSectionSearch";
+import { normalizeOfferApprovalSearchQuery } from "@/utils/offerApprovalUtils";
+import {
+  filterOfferLetterQueueBySearch,
+  resolveOfferLetterQueueSelection
+} from "@/utils/offerLetterUtils";
+import {
+  OFFER_DETAIL_SCROLL_SX,
+  WORKFORCE_PLANNING_QUEUE_SCROLL_SX
+} from "@/utils/workforcePlanningListFilter";
 
 function GeneratedLettersPage() {
   const location = useLocation();
@@ -28,6 +40,14 @@ function GeneratedLettersPage() {
   const [activeOfferId, setActiveOfferId] = useState(() =>
     resolveOfferLetterQueueSelection(selectedOfferId, generatedLetters)
   );
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredLetters = useMemo(
+    () => filterOfferLetterQueueBySearch(generatedLetters, searchQuery),
+    [generatedLetters, searchQuery]
+  );
+
+  const normalizedSearchQuery = normalizeOfferApprovalSearchQuery(searchQuery);
 
   useEffect(() => {
     if (location.state?.offerId) {
@@ -76,23 +96,54 @@ function GeneratedLettersPage() {
               Generated letters queue
             </Typography>
 
-            <Stack spacing={1}>
-              {generatedLetters.map((item) => (
-                <OfferLetterQueueCard
-                  key={item.offerId}
-                  item={item}
-                  selected={item.offerId === activeOfferId}
-                  onOpen={handleOpen}
-                />
-              ))}
-            </Stack>
+            <WorkforcePlanningSectionSearch
+              label="Search offer queue"
+              placeholder="Offer ID, candidate, requisition, approval step…"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              onClear={() => setSearchQuery("")}
+            />
+
+            <Box sx={{ ...WORKFORCE_PLANNING_QUEUE_SCROLL_SX, mt: 1.5 }}>
+              {filteredLetters.length === 0 ? (
+                <ConfigSurface sx={{ p: 2, textAlign: "center" }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {normalizedSearchQuery
+                      ? "No offers match your search. Try different keywords or clear the search."
+                      : "No offers to display."}
+                  </Typography>
+                  {normalizedSearchQuery ? (
+                    <Button
+                      size="small"
+                      onClick={() => setSearchQuery("")}
+                      sx={{ mt: 1.5, textTransform: "none", fontWeight: 600 }}
+                    >
+                      Clear search
+                    </Button>
+                  ) : null}
+                </ConfigSurface>
+              ) : (
+                <Stack spacing={1}>
+                  {filteredLetters.map((item) => (
+                    <OfferLetterQueueCard
+                      key={item.offerId}
+                      item={item}
+                      selected={item.offerId === activeOfferId}
+                      onOpen={handleOpen}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </Box>
           </Grid>
 
           <Grid size={{ xs: 12, lg: 8 }}>
-            <OfferLetterWorkspacePanel
-              offerId={activeOfferId}
-              readOnly
-            />
+            <Box sx={OFFER_DETAIL_SCROLL_SX}>
+              <OfferLetterWorkspacePanel
+                offerId={activeOfferId}
+                readOnly
+              />
+            </Box>
           </Grid>
         </Grid>
       )}

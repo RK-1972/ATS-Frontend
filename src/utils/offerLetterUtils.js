@@ -1,3 +1,22 @@
+import { filterItemsBySearch } from "./workforcePlanningListFilter";
+
+export const OFFER_LETTER_QUEUE_SEARCH_FIELDS = [
+  "offerId",
+  "offerNumber",
+  "candidateName",
+  "requisitionCode",
+  "requisition_code",
+  "position"
+];
+
+export function filterOfferLetterQueueBySearch(items, searchQuery) {
+  return filterItemsBySearch(
+    items,
+    OFFER_LETTER_QUEUE_SEARCH_FIELDS,
+    searchQuery
+  );
+}
+
 export function formatApprovedDate(value) {
   if (!value) {
     return "—";

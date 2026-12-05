@@ -103,6 +103,24 @@ export function filterPendingApprovalQueueBySearch(queue, searchQuery) {
   );
 }
 
+export const OFFER_STATUS_QUEUE_SEARCH_FIELDS = [
+  "offerId",
+  "candidateName",
+  "candidate_name",
+  "requisitionCode",
+  "requisition_code",
+  "positionTitle",
+  "position_title"
+];
+
+export function filterOfferStatusQueueBySearch(queue, searchQuery) {
+  return filterItemsBySearch(
+    queue,
+    OFFER_STATUS_QUEUE_SEARCH_FIELDS,
+    searchQuery
+  );
+}
+
 export { normalizeWorkforceSearchQuery as normalizeOfferApprovalSearchQuery };
 
 export function buildPendingApprovalQueue(bundle) {

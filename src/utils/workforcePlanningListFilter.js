@@ -20,6 +20,17 @@ export const WORKFORCE_PLANNING_QUEUE_SCROLL_SX = {
   pr: 0.5
 };
 
+/** Right-hand offer workspace detail column — matches Pending Offer Approvals. */
+export const OFFER_DETAIL_SCROLL_SX = {
+  maxHeight: {
+    xs: "min(70vh, 640px)",
+    lg: "min(calc(100vh - 240px), 720px)"
+  },
+  overflowY: "auto",
+  overflowX: "hidden",
+  pr: 0.5
+};
+
 export const BUDGET_REQUEST_SEARCH_FIELDS = [
   "id",
   "position",

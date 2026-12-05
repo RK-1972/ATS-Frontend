@@ -68,3 +68,78 @@ describe("filterPendingApprovalQueueBySearch", () => {
     assert.equal(normalizeWorkforceSearchQuery("  OFF "), "off");
   });
 });
+
+const OFFER_STATUS_QUEUE_SEARCH_FIELDS = [
+  "offerId",
+  "candidateName",
+  "candidate_name",
+  "requisitionCode",
+  "requisition_code",
+  "positionTitle",
+  "position_title"
+];
+
+function filterOfferStatusQueueBySearch(queue, searchQuery) {
+  return filterItemsBySearch(
+    queue,
+    OFFER_STATUS_QUEUE_SEARCH_FIELDS,
+    searchQuery
+  );
+}
+
+const OFFER_LETTER_QUEUE_SEARCH_FIELDS = [
+  "offerId",
+  "offerNumber",
+  "candidateName",
+  "requisitionCode",
+  "requisition_code",
+  "position"
+];
+
+function filterOfferLetterQueueBySearch(items, searchQuery) {
+  return filterItemsBySearch(
+    items,
+    OFFER_LETTER_QUEUE_SEARCH_FIELDS,
+    searchQuery
+  );
+}
+
+describe("filterOfferStatusQueueBySearch", () => {
+  it("filters offer status queues by id, candidate, and requisition", () => {
+    assert.equal(
+      filterOfferStatusQueueBySearch(sampleQueue, "REQ-2026-1400").length,
+      1
+    );
+    assert.equal(
+      filterOfferStatusQueueBySearch(sampleQueue, "smith")[0].offerId,
+      "OFF-2026-015"
+    );
+  });
+});
+
+describe("filterOfferLetterQueueBySearch", () => {
+  const letterQueue = [
+    {
+      offerId: "OFF-2026-100",
+      offerNumber: "OFF-2026-100",
+      candidateName: "Alex Lee",
+      requisitionCode: "REQ-2026-2001",
+      position: "Engineer"
+    }
+  ];
+
+  it("filters letter queue items", () => {
+    assert.equal(
+      filterOfferLetterQueueBySearch(letterQueue, "alex").length,
+      1
+    );
+    assert.equal(
+      filterOfferLetterQueueBySearch(letterQueue, "2001").length,
+      1
+    );
+    assert.equal(
+      filterOfferLetterQueueBySearch(letterQueue, "missing").length,
+      0
+    );
+  });
+});
