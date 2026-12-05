@@ -196,8 +196,37 @@ function enrichOfferWithApprovals(bundle, offer) {
   };
 }
 
+const RELEASE_OFFER_ASSIGNMENT_CODE = "RELEASE_OFFER";
+
+export function resolveIncludeReleaseOfferAcceptances(bundle) {
+  if (bundle?.viewer?.includeReleaseOfferAcceptanceInMyRequests === true) {
+    return true;
+  }
+
+  try {
+    const workspace = JSON.parse(localStorage.getItem("workspace") || "{}") || {};
+    if (workspace.showReleaseOfferWorkspace) {
+      return true;
+    }
+  } catch {
+    // ignore malformed workspace snapshot
+  }
+
+  try {
+    const assignments = JSON.parse(localStorage.getItem("work_assignments") || "[]") || [];
+    return assignments.some((row) => {
+      const code = String(row?.assignment_code || row || "").trim().toUpperCase();
+      return code === RELEASE_OFFER_ASSIGNMENT_CODE;
+    });
+  } catch {
+    return false;
+  }
+}
+
 export function buildMyOfferRequestsList(bundle, user, options = {}) {
-  const includeReleaseOfferAcceptances = Boolean(options.includeReleaseOfferAcceptances);
+  const includeReleaseOfferAcceptances =
+    options.includeReleaseOfferAcceptances
+    ?? resolveIncludeReleaseOfferAcceptances(bundle);
 
   return (bundle?.offers || [])
     .filter(
