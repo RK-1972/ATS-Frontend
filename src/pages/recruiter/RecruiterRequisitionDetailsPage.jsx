@@ -660,7 +660,7 @@ function RecruiterRequisitionDetailsPage() {
           onAction={() => navigate("/recruiter/my-requisitions")}
         />
       ) : (
-        <Stack spacing={1.5}>
+        <Stack spacing={1.5} sx={{ minWidth: 0, maxWidth: "100%" }}>
           <RequisitionSummaryHero requisition={requisition} />
 
           <EnterpriseCard

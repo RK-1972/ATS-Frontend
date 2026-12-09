@@ -13,12 +13,34 @@ import {
 import { MdWorkOutline } from "react-icons/md";
 import EnterpriseModuleIcon from "@/components/enterprise/EnterpriseModuleIcon";
 import { DESIGN, PANEL_HEADER, PANEL_SHELL, ROW_INTERACTIVE } from "./recruiterHomeTokens";
+import { PRIORITY_CHIP } from "./recruiterHomeUiHelpers";
 
 const STATUS_STYLES = {
   ACTIVE: { bg: DESIGN.greenBg, color: DESIGN.green },
   "ON HOLD": { bg: "#F2F4F7", color: "#344054" },
-  URGENT: { bg: DESIGN.redBg, color: DESIGN.red }
+  "PENDING APPROVAL": { bg: "#FFFAEB", color: "#B54708" },
+  DRAFT: { bg: "#F2F4F7", color: "#344054" },
+  CLOSED: { bg: "#F2F4F7", color: "#344054" },
+  CANCELLED: { bg: "#FEF3F2", color: "#B42318" }
 };
+
+function PriorityChip({ label }) {
+  const style = PRIORITY_CHIP[label] || PRIORITY_CHIP.Normal;
+  return (
+    <Chip
+      label={label}
+      size="small"
+      sx={{
+        height: 22,
+        fontSize: 10,
+        fontWeight: 700,
+        bgcolor: style.bgcolor,
+        color: style.color,
+        border: `1px solid ${style.border}`
+      }}
+    />
+  );
+}
 
 function StatusChip({ label }) {
   const style = STATUS_STYLES[label] || STATUS_STYLES.ACTIVE;
@@ -95,7 +117,7 @@ function CockpitRequisitionsTable({ rows = [], selectedId, onSelect, onViewAll }
       ) : (
         <>
           <Box sx={{ flex: 1, overflow: "auto", minHeight: 0, minWidth: 0, maxWidth: "100%" }}>
-            <Table size="small" stickyHeader sx={{ minWidth: { xs: 640, md: "auto" } }}>
+            <Table size="small" stickyHeader sx={{ minWidth: { xs: 720, md: "auto" } }}>
               <TableHead>
                 <TableRow>
                   <TableCell sx={thSx}>REQ ID</TableCell>
@@ -104,6 +126,7 @@ function CockpitRequisitionsTable({ rows = [], selectedId, onSelect, onViewAll }
                   <TableCell sx={thSx} align="center">OPEN / TARGET</TableCell>
                   <TableCell sx={{ ...thSx, minWidth: 120 }}>FUNNEL PROGRESS</TableCell>
                   <TableCell sx={thSx}>STATUS</TableCell>
+                  <TableCell sx={thSx}>PRIORITY</TableCell>
                   <TableCell sx={thSx}>NEXT ACTION</TableCell>
                 </TableRow>
               </TableHead>
@@ -132,6 +155,7 @@ function CockpitRequisitionsTable({ rows = [], selectedId, onSelect, onViewAll }
                       </Box>
                     </TableCell>
                     <TableCell sx={tdSx}><StatusChip label={row.displayStatus} /></TableCell>
+                    <TableCell sx={tdSx}><PriorityChip label={row.displayPriority || "Normal"} /></TableCell>
                     <TableCell sx={{ ...tdSx, color: DESIGN.textSecondary, fontSize: 11 }}>{row.nextAction}</TableCell>
                   </TableRow>
                 ))}

@@ -236,9 +236,8 @@ function RecruiterHomePage() {
         minHeight: 0,
         minWidth: 0,
         maxWidth: "100%",
-        maxHeight: { xs: "none", md: "calc(100vh - 64px)" },
-        overflowX: "visible",
-        overflowY: { xs: "auto", md: "hidden" }
+        overflowX: "hidden",
+        overflowY: "auto"
       }}
     >
       <RecruiterCockpitHeader
@@ -279,13 +278,15 @@ function RecruiterHomePage() {
         Open Candidate Intake
       </Button>
 
-      <CockpitSummaryCards
-        totalCandidates={model.totalCandidates}
-        openRequisitions={model.openRequisitions}
-        interviewsTodayCount={model.interviewsTodayCount}
-        pendingFeedbackCount={model.pendingFeedbackCount}
-        offersInPipeline={model.offersInPipeline}
-      />
+      <Box sx={{ flexShrink: 0 }}>
+        <CockpitSummaryCards
+          totalCandidates={model.totalCandidates}
+          openRequisitions={model.openRequisitions}
+          interviewsTodayCount={model.interviewsTodayCount}
+          pendingFeedbackCount={model.pendingFeedbackCount}
+          offersInPipeline={model.offersInPipeline}
+        />
+      </Box>
 
       <Box
         onClick={() => navigate("/recruiter/ownership-requests")}
@@ -321,21 +322,24 @@ function RecruiterHomePage() {
           display: "flex",
           flexDirection: { xs: "column", lg: "row" },
           gap: WORKBENCH_GAP,
-          flex: { xs: "0 0 auto", md: 1 },
-          minHeight: 0,
+          flex: { xs: "0 0 auto", md: "1 1 auto" },
+          minHeight: { xs: 0, lg: WORKBENCH_ROW_HEIGHT + 240 },
           minWidth: 0,
-          overflow: { xs: "visible", md: "hidden" }
+          overflowX: "hidden",
+          overflowY: "visible",
+          alignItems: { lg: "flex-start" }
         }}
       >
         <Box
           sx={{
             flex: 1,
             minWidth: 0,
-            minHeight: 0,
+            minHeight: { xs: 0, lg: WORKBENCH_ROW_HEIGHT + 240 },
             display: "flex",
             flexDirection: "column",
             gap: WORKBENCH_GAP,
-            overflow: { xs: "visible", md: "hidden" }
+            overflowX: "hidden",
+            overflowY: { xs: "visible", md: "hidden" }
           }}
         >
           <Box

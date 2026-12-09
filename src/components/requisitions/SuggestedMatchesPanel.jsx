@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
@@ -16,6 +16,7 @@ import EnterpriseCard from "../enterprise/framework/EnterpriseCard";
 import { EmptyState, LoadingState } from "../enterprise";
 import recruitmentClient from "@/api/clients/recruitmentClient";
 import candidateRepository from "@/repositories/candidateRepository";
+import { filterAndSortSuggestedMatches } from "@/utils/suggestedMatchesDisplayUtils";
 
 function displayValue(value) {
   if (value === 0) return "0";
@@ -235,6 +236,11 @@ function SuggestedMatchesPanel({ requisitionCode, onCandidateMapped }) {
     onCandidateMapped?.(row);
   };
 
+  const visibleMatches = useMemo(
+    () => filterAndSortSuggestedMatches(matches),
+    [matches]
+  );
+
   return (
     <EnterpriseCard
       title="Suggested Matches"
@@ -274,7 +280,7 @@ function SuggestedMatchesPanel({ requisitionCode, onCandidateMapped }) {
           title="Suggested matches unavailable"
           description={loadError}
         />
-      ) : matches.length === 0 ? (
+      ) : visibleMatches.length === 0 ? (
         <EmptyState
           icon={PersonSearchOutlinedIcon}
           title="No suggested matches"
@@ -282,7 +288,7 @@ function SuggestedMatchesPanel({ requisitionCode, onCandidateMapped }) {
         />
       ) : (
         <Stack spacing={1}>
-          {matches.map((row) => (
+          {visibleMatches.map((row) => (
             <SuggestedMatchRow
               key={row.candidate_id || row.candidate_code}
               row={row}

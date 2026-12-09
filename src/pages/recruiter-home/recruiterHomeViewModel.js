@@ -8,6 +8,11 @@ import {
   resolveRequisitionSidebarNote
 } from "@/components/recruiter-home/recruiterHomeUiHelpers";
 import { formatRangeLabel, todayIso } from "./recruiterHomeDateFilter";
+import {
+  mapRequisitionLifecycleDisplayStatus,
+  mapRequisitionPriorityDisplayLabel,
+  resolveRequisitionPriorityRaw
+} from "@/utils/recruiterHomeRequisitionDisplayUtils";
 
 const STAGE_PRIORITY = {
   Offer: 100,
@@ -76,15 +81,6 @@ function resolveSlaStatus({ escalated, dueAt }) {
     return { badge: "HIGH PRIORITY", tone: "orange", detail: `Due in ${Math.round(hoursLeft / 24)}d` };
   }
   return { badge: "IN PROGRESS", tone: "info", detail: `Due in ${Math.round(hoursLeft / 24)}d` };
-}
-
-function mapDisplayStatus(status, risk) {
-  const lower = String(status || "").toLowerCase();
-  if (lower.includes("hold") || lower.includes("pause")) return "ON HOLD";
-  if (risk === "High" || lower.includes("urgent")) return "URGENT";
-  if (lower.includes("open") || lower.includes("approved") || lower.includes("pending")) return "ACTIVE";
-  if (lower.includes("offer")) return "ACTIVE";
-  return String(status || "ACTIVE").toUpperCase();
 }
 
 function deriveLifecycleStage(pipelineForReq) {
@@ -301,7 +297,9 @@ export function buildRecruiterHomeModel({
     const candidateCount = Number(periodMetrics.candidatesEntered) || 0;
     const funnelProgress = headcount > 0 ? Math.min(100, Math.round((candidateCount / headcount) * 100)) : 0;
     const fillProgress = headcount > 0 ? Math.min(100, Math.round((joinedAllTime / headcount) * 100)) : 0;
-    const critical = req.priority === "High" || req.priority_level === "High";
+    const priorityRaw = resolveRequisitionPriorityRaw(req);
+    const displayPriority = mapRequisitionPriorityDisplayLabel(priorityRaw);
+    const critical = displayPriority === "High" || displayPriority === "Urgent";
     const status = req.req_status || "—";
     const risk = computeRisk({ critical, openPositions, pendingInterviews, progress: fillProgress, status });
     const reqActivePipeline = activePipeline.filter((row) => row.requisition_code === code);
@@ -312,7 +310,9 @@ export function buildRecruiterHomeModel({
       code,
       title: req.position_title || req.approved_position_title || "—",
       status,
-      displayStatus: mapDisplayStatus(status, risk),
+      displayStatus: mapRequisitionLifecycleDisplayStatus(status),
+      displayPriority,
+      priorityRaw,
       department: req.department || req.approved_department || "",
       grade: req.grade || "",
       location: req.location || "",
@@ -331,7 +331,7 @@ export function buildRecruiterHomeModel({
       progress: funnelProgress,
       fillProgress,
       critical,
-      priority: critical ? "High" : risk,
+      priority: displayPriority,
       risk,
       nextAction: computeReqNextAction({ openPositions, candidateCount, pendingInterviews, pipeline: reqActivePipeline, code }),
       lifecycleStage: deriveLifecycleStage(reqActivePipeline),

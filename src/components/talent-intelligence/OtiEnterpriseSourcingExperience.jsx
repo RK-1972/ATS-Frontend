@@ -18,7 +18,17 @@ import OtiRunHistoryPanel from "./OtiRunHistoryPanel";
 import OtiRunStatusBanner from "./OtiRunStatusBanner";
 import OtiSourcingConfigPanel from "./OtiSourcingConfigPanel";
 import OtiUnifiedDiscoveryPanel from "./OtiUnifiedDiscoveryPanel";
+import { ENTERPRISE_MOBILE_CONTAINED_ACTION_SX } from "@/components/enterprise/enterpriseWorkspaceTokens";
 import { useOtiSourcingWorkspace } from "./useOtiSourcingWorkspace";
+
+const OTI_PRIMARY_ACTION_SX = {
+  textTransform: "none",
+  fontWeight: 600,
+  letterSpacing: 0.15,
+  borderRadius: 2,
+  flexShrink: 0,
+  ...ENTERPRISE_MOBILE_CONTAINED_ACTION_SX
+};
 
 function OtiEnterpriseSourcingExperience({
   requisitionCode,
@@ -84,16 +94,23 @@ function OtiEnterpriseSourcingExperience({
   const internalPages = pagination?.internal?.total_pages || 1;
   const externalPages = pagination?.external?.total_pages || 1;
 
+  const layoutDirection = compact
+    ? "column"
+    : { xs: "column", lg: "row" };
+
   return (
     <OtiEnterpriseSourcingShell compact={compact} headerSlot={headerSlot}>
       <Stack
-        direction={{ xs: "column", lg: "row" }}
+        direction={layoutDirection}
         spacing={2}
         alignItems="stretch"
+        sx={{ width: "100%", minWidth: 0, maxWidth: "100%" }}
       >
         <Box
           sx={{
-            width: { xs: "100%", lg: compact ? "100%" : 360 },
+            width: compact ? "100%" : { xs: "100%", lg: 360 },
+            maxWidth: "100%",
+            minWidth: 0,
             flexShrink: 0,
             border: 1,
             borderColor: "divider",
@@ -118,30 +135,65 @@ function OtiEnterpriseSourcingExperience({
             <OtiProviderCatalogPanel availability={availability} />
           </Box>
 
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mt: 2 }}>
-            <Button
-              fullWidth
-              variant="contained"
-              startIcon={<AutoAwesomeOutlinedIcon />}
-              disabled={isRunning || !requisitionCode}
-              onClick={startRun}
+          {compact ? (
+            <Stack
+              direction="row"
+              spacing={1.5}
+              alignItems="center"
+              flexWrap="wrap"
+              useFlexGap
+              justifyContent="flex-end"
+              sx={{ mt: 2, width: "100%", minWidth: 0 }}
             >
-              {isRunning ? "Running…" : "Start sourcing run"}
-            </Button>
-            {runMeta?.run_id ? (
+              {runMeta?.run_id ? (
+                <Button
+                  variant="outlined"
+                  size="medium"
+                  startIcon={<RefreshOutlinedIcon />}
+                  disabled={isRunning || isRefreshing}
+                  onClick={refreshCurrentRun}
+                  sx={OTI_PRIMARY_ACTION_SX}
+                >
+                  Refresh
+                </Button>
+              ) : null}
+              <Button
+                variant="contained"
+                size="medium"
+                startIcon={<AutoAwesomeOutlinedIcon />}
+                disabled={isRunning || !requisitionCode}
+                onClick={startRun}
+                sx={{ ...OTI_PRIMARY_ACTION_SX, px: 2.75 }}
+              >
+                {isRunning ? "Running…" : "Start sourcing run"}
+              </Button>
+            </Stack>
+          ) : (
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mt: 2 }}>
               <Button
                 fullWidth
-                variant="outlined"
-                startIcon={<RefreshOutlinedIcon />}
-                disabled={isRunning || isRefreshing}
-                onClick={refreshCurrentRun}
+                variant="contained"
+                startIcon={<AutoAwesomeOutlinedIcon />}
+                disabled={isRunning || !requisitionCode}
+                onClick={startRun}
               >
-                Refresh
+                {isRunning ? "Running…" : "Start sourcing run"}
               </Button>
-            ) : null}
-          </Stack>
+              {runMeta?.run_id ? (
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  startIcon={<RefreshOutlinedIcon />}
+                  disabled={isRunning || isRefreshing}
+                  onClick={refreshCurrentRun}
+                >
+                  Refresh
+                </Button>
+              ) : null}
+            </Stack>
+          )}
 
-          <Box sx={{ mt: 2 }}>
+          <Box sx={{ mt: 2, minWidth: 0, width: "100%" }}>
             <OtiRunHistoryPanel
               runs={pastRuns}
               activeRunId={runMeta?.run_id}
@@ -150,7 +202,15 @@ function OtiEnterpriseSourcingExperience({
           </Box>
         </Box>
 
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box
+          sx={{
+            flex: compact ? "0 1 auto" : 1,
+            width: "100%",
+            minWidth: 0,
+            maxWidth: "100%",
+            ...(compact ? { overflowX: "auto" } : null)
+          }}
+        >
           {error ? (
             <Alert severity="error" sx={{ mb: 1.5 }}>
               {error}

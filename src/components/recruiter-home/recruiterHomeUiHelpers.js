@@ -51,7 +51,9 @@ export function priorityLabelFromScore(score = 0) {
 }
 
 export const PRIORITY_CHIP = {
+  Urgent: { bgcolor: "#FEF3F2", color: "#B42318", border: "#FECDCA" },
   High: { bgcolor: "#FEF3F2", color: "#B42318", border: "#FECDCA" },
+  Normal: { bgcolor: "#FFFAEB", color: "#B54708", border: "#FEDF89" },
   Medium: { bgcolor: "#FFFAEB", color: "#B54708", border: "#FEDF89" },
   Low: { bgcolor: "#EFF8FF", color: "#175CD3", border: "#B2DDFF" }
 };

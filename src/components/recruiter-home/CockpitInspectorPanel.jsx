@@ -38,6 +38,7 @@ function resolveContext({ requisition, actionItem, selectedCandidate, enrichedPr
         { label: "Hiring Manager", value: requisition.hiringManager },
         { label: "Open / Target", value: `${requisition.openPositions} / ${requisition.headcount}` },
         { label: "Status", value: requisition.displayStatus },
+        { label: "Priority", value: requisition.displayPriority || "Normal" },
         { label: "Next Action", value: requisition.nextAction }
       ],
       primaryRoute: recruiterRequisitionPath(requisition.code),
